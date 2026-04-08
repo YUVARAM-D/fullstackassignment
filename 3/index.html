@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Placement DB</title>
+  <style>
+    body { font-family: Arial; max-width: 800px; margin: 0 auto; padding: 20px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background-color: #f2f2f2; }
+    form { margin-bottom: 20px; }
+    input { margin: 5px; padding: 5px; }
+    button { padding: 5px 10px; margin: 5px; }
+    #log { white-space: pre-wrap; background: #f4f4f4; padding: 10px; height: 200px; overflow-y: scroll; }
+  </style>
+</head>
+<body>
+  <h1>Student Placement Database</h1>
+  <p>Server: <span id="status">Connecting...</span></p>
+  
+  <button onclick="loadStudents()">Load Students</button>
+  <button onclick="seedData()">Seed Sample Data</button>
+  
+  <h2>Add Student</h2>
+  <form id="studentForm">
+    Name: <input type="text" id="name" required>
+    Company: <input type="text" id="company" required>
+    Package: <input type="number" id="package" required>
+    <button type="submit">Add</button>
+  </form>
+  
+  <h2>Students</h2>
+  <table id="studentsTable">
+    <thead>
+      <tr><th>ID</th><th>Name</th><th>Company</th><th>Package</th><th>Created</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  
+  <h2>Log</h2>
+  <div id="log"></div>
+
+  <script>
+    const API_BASE = 'http://localhost:3000';
+    const log = msg => {
+      document.getElementById('log').textContent += new Date().toISOString() + ': ' + msg + '\n';
+      document.getElementById('log').scrollTop = document.getElementById('log').scrollHeight;
+    };
+
+    async function apiCall(url, options = {}) {
+      try {
+        const res = await fetch(url, options);
+        const data = await res.json();
+        if (!res.ok) throw data.error || 'Error';
+        return data;
+      } catch (err) {
+        log('Error: ' + err);
+        throw err;
+      }
+    }
+
+    async function loadStudents() {
+      log('Loading students...');
+      const { data } = await apiCall(API_BASE + '/students');
+      const tbody = document.querySelector('#studentsTable tbody');
+      tbody.innerHTML = '';
+      data.forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s._id.slice(-8)}</td>
+          <td>${s.name}</td>
+          <td>${s.company}</td>
+          <td>₹${s.package.toLocaleString()}</td>
+          <td>${new Date(s.createdAt).toLocaleString()}</td>
+          <td>
+            <button onclick="deleteStudent('${s._id}')">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      log(`Loaded ${data.length} students`);
+    }
+
+    async function seedData() {
+      log('Seeding data...');
+      await apiCall(API_BASE + '/seed', { method: 'POST' });
+      loadStudents();
+    }
+
+    document.getElementById('studentForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = {
+        name: document.getElementById('name').value,
+        company: document.getElementById('company').value,
+        package: parseInt(document.getElementById('package').value)
+      };
+      log('Adding student: ' + JSON.stringify(body));
+      await apiCall(API_BASE + '/students', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      loadStudents();
+      e.target.reset();
+    });
+
+    async function deleteStudent(id) {
+      if (confirm('Delete?')) {
+        log('Deleting ' + id.slice(-8));
+        await apiCall(API_BASE + '/students/' + id, { method: 'DELETE' });
+        loadStudents();
+      }
+    }
+
+    // Auto load on start
+    loadStudents();
+  </script>
+</body>
+</html>
+

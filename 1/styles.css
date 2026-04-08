@@ -1,0 +1,51 @@
+body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+}
+
+h2 {
+    color: #333;
+}
+
+.form {
+    margin-bottom: 15px;
+}
+
+input {
+    padding: 8px;
+    margin-right: 5px;
+}
+
+button {
+    padding: 8px 12px;
+    cursor: pointer;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+}
+
+button:hover {
+    background-color: #45a049;
+}
+
+/* List styling */
+ul {
+    list-style-type: none;
+    padding: 0;
+    width: 300px;
+}
+
+/* Odd rows */
+li:nth-child(odd) {
+    background-color: #f2f2f2;
+}
+
+/* Even rows */
+li:nth-child(even) {
+    background-color: #d9edf7;
+}
+
+li {
+    padding: 10px;
+    border: 1px solid #ccc;
+}
